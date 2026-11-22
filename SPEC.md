@@ -112,6 +112,7 @@ All text in the viewer is in English. The viewer uses a dark theme only.
 ### 5.4 Comments
 
 - Comments are Markdown: paragraphs, headings, bold, italic, strikethrough, inline code, code blocks, lists, task lists, quotes, links (http and https only) and images (session attachments only). The viewer escapes all text before it renders Markdown.
+- Inline code that is a reference to lines, such as `src/app.go:10` or `src/app.go:10-12`, becomes a link when the file is in the diff and all those new-side lines are in the diff. A click opens the file and the folds, scrolls to the lines and highlights them for a short time. Any other reference stays plain inline code.
 - Each comment box (new comment, reply, edit) has Write and Preview tabs, and a toolbar: suggestion, heading, bold, italic, quote, code and link. A format button wraps the selected text, or inserts a sample text and selects it.
 - On a line comment, a suggestion button inserts a ```` ```suggestion ```` block with the selected lines. The viewer shows the block as "Suggested change". The agent replaces the selected lines with the code of the block.
 - A pasted image (PNG, JPEG, GIF or WebP, at most 10 MB) is stored in `attachments/` in the session folder. The comment gets the text `![image](attachments/<name>)`. The viewer shows the image, also after a reload. In the output of `wait` and `state`, each comment has `images`: the local paths of its images, so the agent can read them.

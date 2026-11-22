@@ -89,3 +89,21 @@ test('a refresh that moves the threads keeps the focus, the caret and the Previe
   await page.keyboard.type('X');
   await expect(t1.locator('textarea')).toHaveValue('helloX world');
 });
+
+test('a code reference to lines in the diff is a link that opens the fold and highlights the lines', async ({ page, hrev }) => {
+  const s = await hrev.open(foldRepo().diff);
+  s.cli('comment', s.id, 'x.txt', '--lines', '150', 'See `x.txt:100-102`, `x.txt:290-301` and `other.txt:1`.');
+  await page.goto(s.url);
+  const body = page.locator('.msg .md.body');
+  await expect(body.locator('a.code-ref')).toHaveCount(1);
+  await expect(body.locator('code', { hasText: 'x.txt:290-301' })).toHaveCount(1);
+  await expect(body.locator('a.code-ref code', { hasText: 'x.txt:290-301' })).toHaveCount(0);
+  await expect(body.locator('a.code-ref code', { hasText: 'other.txt:1' })).toHaveCount(0);
+  expect(await shownNewLines(page, 'x.txt')).not.toContain(100);
+  await body.locator('a.code-ref', { hasText: 'x.txt:100-102' }).click();
+  const app = card(page, 'x.txt');
+  await expect(app.locator('.row.sel')).toHaveCount(3);
+  await expect(app.locator('.num[data-side="new"][data-line="100"]')).toBeInViewport();
+  await expect(app.locator('.row.sel')).toHaveCount(0, { timeout: 5000 });
+  expect(await shownNewLines(page, 'x.txt')).toContain(101);
+});

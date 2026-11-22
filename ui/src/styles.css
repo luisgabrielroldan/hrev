@@ -133,6 +133,7 @@ button{font:inherit}
 .md pre{margin:0 0 8px 0;padding:10px 12px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);overflow-x:auto}
 .md pre code{padding:0;background:none;white-space:pre}
 .md a{color:var(--link)}
+.md a.code-ref{text-decoration:none}.md a.code-ref code{color:var(--link)}.md a.code-ref:hover code{text-decoration:underline}
 .md .md-img{display:block;max-width:100%;max-height:420px;border-radius:var(--radius);border:1px solid var(--border);margin:4px 0}
 .md .muted{color:var(--muted)}
 .suggestion{margin:0 0 8px 0;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
