@@ -5,6 +5,7 @@ import {
   closedFolders,
   currentFile,
   gotoFile,
+  gotoThread,
   onlyThreads,
   session,
   setTreeWidth,
@@ -78,7 +79,14 @@ export function FileTree() {
               <FileIcon status={row.file.status} />
               <span class="name">{row.name}</span>
               {n > 0 && (
-                <span class="tcount" title={plural(n, 'thread')}>
+                <span
+                  class="tcount"
+                  title={`${plural(n, 'thread')}. Click to show the first thread.`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    gotoThread(row.file.path);
+                  }}
+                >
                   <CommentIcon />
                   {n}
                 </span>

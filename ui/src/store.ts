@@ -259,6 +259,25 @@ export function gotoFile(path: string): void {
   requestAnimationFrame(() => document.getElementById(fileId(path))?.scrollIntoView({ block: 'start' }));
 }
 
+/**
+ * gotoThread shows the first thread of a file: it opens the file, scrolls the thread to the middle of the page,
+ * and highlights the thread for a short time. The first thread is the first in the page: file threads come first.
+ */
+export function gotoThread(path: string): void {
+  batch(() => {
+    currentFile.value = path;
+    collapsedFiles.value = toggled(collapsedFiles.value, path, false);
+  });
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(`#${CSS.escape(fileId(path))} .thread:not(.draft)`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.remove('flash');
+    void el.offsetWidth; // restart the animation when the user clicks again
+    el.classList.add('flash');
+  });
+}
+
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** gotoLines shows the lines of a code reference: it opens the file and the folds, scrolls, and highlights them. */

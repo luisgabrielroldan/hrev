@@ -137,3 +137,16 @@ test('a change in 1 file does not redraw another file', async ({ page, hrev }) =
     }),
   ).toBe(0);
 });
+
+test('a click on the comment count in the file list scrolls to the first thread of the file', async ({ page, hrev }) => {
+  const repo = new Repo({ 'keep.txt': ['keep'] });
+  repo.write({ 'long.txt': numbered('long', 150) });
+  const s = await hrev.open(repo.diff(3));
+  s.cli('comment', s.id, 'long.txt', '--lines', '140', 'Late comment');
+  await page.goto(s.url);
+  const thread = page.locator('.thread', { hasText: 'Late comment' });
+  await expect(thread).not.toBeInViewport();
+  await page.locator('.tree-list .node', { hasText: 'long.txt' }).locator('.tcount').click();
+  await expect(thread).toBeInViewport();
+  await expect(thread).toHaveClass(/flash/);
+});
