@@ -12,6 +12,7 @@ import {
   type Range,
 } from './lib/diff.ts';
 import { draftEditorId, editEditorId, fileId, replyEditorId } from './lib/html.ts';
+import type { CodeRef } from './lib/markdown.ts';
 import { clampTreeWidth, loadTreeOpen, loadTreeWidth, saveTreeOpen, saveTreeWidth } from './lib/storage.ts';
 import type { Draft, DragSelection, Session, Side, Thread, ViewMode } from './types.ts';
 
@@ -57,6 +58,28 @@ export const previews = signal<ReadonlySet<string>>(new Set());
  */
 export const revealed = signal<ReadonlyMap<string, ReadonlySet<number>>>(new Map());
 
+/** The lines that a click on a code reference highlights for a short time. */
+export const flash = signal<CodeRef | null>(null);
+
+/** The new-side line numbers in the diff of each file, folded lines included. */
+export const newLinesByFile = computed(() => {
+  const out = new Map<string, Set<number>>();
+  for (const f of session.value?.files ?? []) {
+    const nums = new Set<number>();
+    for (const h of f.hunks) for (const l of h.lines) if (l.new) nums.add(l.new);
+    out.set(f.path, nums);
+  }
+  return out;
+});
+
+/** inDiff says whether all lines of a code reference are in the diff. Only such references become links. */
+export function inDiff(ref: CodeRef): boolean {
+  const nums = newLinesByFile.value.get(ref.file);
+  if (!nums) return false;
+  for (let n = ref.lo; n <= ref.hi; n++) if (!nums.has(n)) return false;
+  return true;
+}
+
 export const threadsByFile = computed(() => {
   const out = new Map<string, Thread[]>();
   for (const t of session.value?.threads ?? []) {
@@ -77,6 +100,8 @@ export function selectedRanges(path: string): Range[] {
   for (const x of Object.values(drafts.value)) {
     if (x.file === path && x.side !== 'file') out.push({ side: x.side, lo: x.start, hi: x.end });
   }
+  const f = flash.value;
+  if (f && f.file === path) out.push({ side: 'new', lo: f.lo, hi: f.hi });
   return out;
 }
 
@@ -232,6 +257,44 @@ export function gotoFile(path: string): void {
     collapsedFiles.value = toggled(collapsedFiles.value, path, false);
   });
   requestAnimationFrame(() => document.getElementById(fileId(path))?.scrollIntoView({ block: 'start' }));
+}
+
+/**
+ * gotoThread shows the first thread of a file: it opens the file, scrolls the thread to the middle of the page,
+ * and highlights the thread for a short time. The first thread is the first in the page: file threads come first.
+ */
+export function gotoThread(path: string): void {
+  batch(() => {
+    currentFile.value = path;
+    collapsedFiles.value = toggled(collapsedFiles.value, path, false);
+  });
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(`#${CSS.escape(fileId(path))} .thread:not(.draft)`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.remove('flash');
+    void el.offsetWidth; // restart the animation when the user clicks again
+    el.classList.add('flash');
+  });
+}
+
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** gotoLines shows the lines of a code reference: it opens the file and the folds, scrolls, and highlights them. */
+export function gotoLines(ref: CodeRef): void {
+  const lines = Array.from({ length: ref.hi - ref.lo + 1 }, (_, i) => ref.lo + i);
+  batch(() => {
+    currentFile.value = ref.file;
+    collapsedFiles.value = toggled(collapsedFiles.value, ref.file, false);
+    revealLines(ref.file, lines);
+    flash.value = ref;
+  });
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => (flash.value = null), 2500);
+  requestAnimationFrame(() => {
+    const sel = `#${CSS.escape(fileId(ref.file))} .num[data-side="new"][data-line="${ref.lo}"]`;
+    document.querySelector(sel)?.scrollIntoView({ block: 'center' });
+  });
 }
 
 /** revealLines opens context lines of a fold. */

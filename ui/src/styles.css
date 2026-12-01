@@ -57,6 +57,7 @@ button{font:inherit}
 .node .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .node .tcount{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);flex:0 0 auto}
 .node .tcount svg{width:14px;height:14px}
+.node .tcount:hover{color:var(--link)}
 .chev{width:16px;flex:0 0 16px;display:flex;color:var(--muted)}
 .chev.closed svg{transform:rotate(-90deg)}
 .tree-empty{padding:8px 16px;font-size:13px;color:var(--muted)}
@@ -114,6 +115,8 @@ button{font:inherit}
 .tslot.split-old{padding-right:calc(50% + 16px);padding-left:16px}
 .thread{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font-size:14px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}
 .thread+.thread{margin-top:8px}
+.thread.flash{animation:thread-flash 1.6s ease-out}
+@keyframes thread-flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 .msg{display:flex;gap:12px;padding:14px 16px;border-top:1px solid var(--border)}
 .msg:first-child{border-top:none}
 .av{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
@@ -133,6 +136,7 @@ button{font:inherit}
 .md pre{margin:0 0 8px 0;padding:10px 12px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);overflow-x:auto}
 .md pre code{padding:0;background:none;white-space:pre}
 .md a{color:var(--link)}
+.md a.code-ref{text-decoration:none}.md a.code-ref code{color:var(--link)}.md a.code-ref:hover code{text-decoration:underline}
 .md .md-img{display:block;max-width:100%;max-height:420px;border-radius:var(--radius);border:1px solid var(--border);margin:4px 0}
 .md .muted{color:var(--muted)}
 .suggestion{margin:0 0 8px 0;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}

@@ -32,6 +32,7 @@ When `wait` ends:
   - A comment with pasted images has `images`: local paths of the image files. Read each file to see the image.
   - After every code change, write the new diff with the same command (`--source`) and run `hrev refresh <id> <file>`. The viewer shows how long ago the diff was updated, so the user sees a missed refresh. You can also pass `--title` or `--description` if the work changed.
   - Reply in each thread: `hrev reply <id> <thread-id> <<'EOF'` … `EOF`. The thread id is the id of the root comment. Use stdin for any text with quotes, backticks or several lines. The viewer renders your reply as Markdown.
+  - To point at code, write the path from the diff and the new-side lines as inline code: `` `src/app.go:10` `` or `` `src/app.go:10-12` ``. When those lines are in the diff, the user can click the reference to go to them.
   - Then run `hrev wait <id>` in the background again.
   - The user reads your replies in the viewer. In the terminal, write only 1 short line, such as "Replied in the review." Do not repeat the replies. Add more only for a fact that is not in the replies.
 - Output starts with `replaced:`: do nothing. Another wait is active.
@@ -56,6 +57,7 @@ You are not the watcher. Another agent watches the session and answers your comm
    - on lines: `hrev comment <id> <file> --lines 10-12 --author <name> <<'EOF'` … `EOF` (`--side old` for removed lines)
    - on a file: `hrev comment <id> <file> --author <name> <<'EOF'` … `EOF`
    - in a thread: `hrev comment <id> --thread <thread-id> --author <name> <<'EOF'` … `EOF`
+   - to point at other code in a comment, write `` `<file>:<line>` `` or `` `<file>:<first>-<last>` `` with new-side lines. The user can click a reference to lines in the diff.
 3. Your comments stay pending. Only the user sends them, in the viewer.
 4. Stop after 1 pass of comments. Tell the user that your comments are ready. Do not watch the session and do not check it again on your own. If the user asks you to read the answers, run `hrev state <id>` 1 time.
 
