@@ -111,7 +111,8 @@ All text in the viewer is in English. The viewer uses a dark theme only.
 
 ### 5.4 Comments
 
-- Comments are Markdown: paragraphs, headings, bold, italic, strikethrough, inline code, code blocks, lists, task lists, quotes, links (http and https only) and images (session attachments only). The viewer escapes all text before it renders Markdown.
+- Comments are Markdown: paragraphs, headings, bold, italic, strikethrough, inline code, code blocks, lists, task lists, quotes, links (http and https only) and images (session attachments only). The viewer escapes all text.
+- A bare http or https address in the text of a comment also becomes a link. Punctuation and an unpaired bracket at the end of the address stay out of the link. An address in code stays plain text.
 - Inline code that is a reference to lines, such as `src/app.go:10` or `src/app.go:10-12`, becomes a link when the file is in the diff and all those new-side lines are in the diff. A click opens the file and the folds, scrolls to the lines and highlights them for a short time. Any other reference stays plain inline code.
 - Each comment box (new comment, reply, edit) has Write and Preview tabs, and a toolbar: suggestion, heading, bold, italic, quote, code and link. A format button wraps the selected text, or inserts a sample text and selects it.
 - On a line comment, a suggestion button inserts a ```` ```suggestion ```` block with the selected lines. The viewer shows the block as "Suggested change". The agent replaces the selected lines with the code of the block.

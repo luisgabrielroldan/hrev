@@ -1,5 +1,5 @@
-// A small Markdown renderer for comments. The text is escaped first, so a comment can never inject HTML.
-// Images render only from the session attachments. Links open only http and https addresses.
+// A small Markdown renderer for comments. All text is escaped, so a comment can never inject HTML.
+// Images render only from the session attachments. Links open only http and https addresses. A bare address is a link.
 import { esc } from './html.ts';
 
 /**
@@ -32,24 +32,48 @@ function codeHtml(code: string, inDiff?: InDiff): string {
   return `<a class="code-ref" href="#" data-file="${esc(ref.file)}" data-lo="${ref.lo}" data-hi="${ref.hi}"><code>${esc(code)}</code></a>`;
 }
 
+const IMAGE = /!\[([^\]]*)\]\((attachments\/[0-9a-f]{16}\.(?:png|jpg|gif|webp))\)/g;
+/** The place of finished HTML in the text, see inline. */
+const HELD = /\u0000(\d+)\u0000/g;
+
+// A bare address ends at a space, a quote, "**", "~~", punctuation outside ASCII or an unpaired bracket.
+const CHAR = String.raw`(?:(?!\*\*|~~|[^\P{P}\x00-\x7f])[^\s<>"()[\]{}\x00])`;
+const BARE = String.raw`(?<![\p{L}\p{N}])https?://[\p{L}\p{N}](?:${CHAR}|\(${CHAR}*\)|\[${CHAR}*\]|\{${CHAR}*\})*`;
+/** A [text](address) link, or a bare address. */
+const LINK = new RegExp(String.raw`\[([^\]]+)\]\((https?://[^\s)\x00]+)\)|${BARE}`, 'gu');
+
+/** trimUrl removes the punctuation at the end of a bare address. It belongs to the sentence. */
+function trimUrl(url: string): string {
+  let end = url.length;
+  while (/[?!.,:;'*_~]/.test(url.charAt(end - 1))) end--;
+  return url.slice(0, end);
+}
+
 function inline(text: string, token: string, inDiff?: InDiff): string {
-  const codes: string[] = [];
-  let t = text.replace(/`([^`\n]+)`/g, (_m, c: string) => {
-    codes.push(c);
-    return `\u0000${codes.length - 1}\u0000`;
+  // Finished HTML waits in held, so that the escape and the emphasis rules below do not change it.
+  const held: string[] = [];
+  const hold = (html: string) => `\u0000${held.push(html) - 1}\u0000`;
+  const openLink = (url: string) => hold(`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">`);
+  const q = encodeURIComponent(token);
+
+  let t = text.replace(/`([^`\n]+)`/g, (_m, code: string) => hold(codeHtml(code, inDiff)));
+  t = t.replace(IMAGE, (_m, label: string, src: string) => {
+    // An attribute holds no tags: inline code in the label keeps only its text.
+    const alt = esc(label).replace(HELD, (_h, i: string) => (held[Number(i)] ?? '').replace(/<[^>]*>/g, ''));
+    return hold(
+      `<a href="/api/${src}?t=${q}" target="_blank" rel="noopener"><img class="md-img" alt="${alt}" src="/api/${src}?t=${q}"></a>`,
+    );
+  });
+  t = t.replace(LINK, (m: string, label?: string, url?: string) => {
+    if (label && url) return openLink(url) + label + hold('</a>');
+    const bare = trimUrl(m);
+    return openLink(bare) + hold(`${esc(bare)}</a>`) + m.slice(bare.length);
   });
   t = esc(t);
-  const q = encodeURIComponent(token);
-  t = t.replace(
-    /!\[([^\]]*)\]\((attachments\/[0-9a-f]{16}\.(?:png|jpg|gif|webp))\)/g,
-    (_m, alt: string, src: string) =>
-      `<a href="/api/${src}?t=${q}" target="_blank" rel="noopener"><img class="md-img" alt="${alt}" src="/api/${src}?t=${q}"></a>`,
-  );
-  t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
   t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>').replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
   t = t.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
-  return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => codeHtml(codes[Number(i)]!, inDiff));
+  return t.replace(HELD, (_m, i: string) => held[Number(i)] ?? '');
 }
 
 const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
